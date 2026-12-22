@@ -2,7 +2,15 @@
 
 用一张宠物照片，制作一张可以在家打印的 A4 竖版全年挂历。支持多只宠物同框，也可以自己写标题和配文。
 
-![影楼写真、明星挂历、老式糖纸、中式剪纸、东北大花布、儿童画报、水墨七款样片](assets/styles.jpg)
+以下是七款 2027 年挂历成品。点击图片可放大查看全年日期。
+
+| 01 影楼写真 | 02 明星挂历 | 03 老式糖纸 | 04 中式剪纸 |
+| :---: | :---: | :---: | :---: |
+| [![影楼写真《大橘大利》2027 全年挂历](assets/calendars/01-studio-2027.jpg)](assets/calendars/01-studio-2027.jpg) | [![明星挂历《风华绝代》2027 全年挂历](assets/calendars/02-star-2027.jpg)](assets/calendars/02-star-2027.jpg) | [![老式糖纸《甜甜蜜蜜》2027 全年挂历](assets/calendars/03-candy-2027.jpg)](assets/calendars/03-candy-2027.jpg) | [![中式剪纸《福气满满》2027 全年挂历](assets/calendars/04-paper-cut-2027.jpg)](assets/calendars/04-paper-cut-2027.jpg) |
+
+| 05 东北大花布 | 06 儿童画报 | 07 水墨 |
+| :---: | :---: | :---: |
+| [![东北大花布《富贵逼人》2027 全年挂历](assets/calendars/05-floral-2027.jpg)](assets/calendars/05-floral-2027.jpg) | [![儿童画报《快乐星球》2027 全年挂历](assets/calendars/06-children-2027.jpg)](assets/calendars/06-children-2027.jpg) | [![水墨《柿柿如意》2027 全年挂历](assets/calendars/07-ink-2027.jpg)](assets/calendars/07-ink-2027.jpg) |
 
 ## 在 Codex 中使用
 
