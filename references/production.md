@@ -106,4 +106,14 @@ node "$SKILL_DIR/scripts/calendar.cjs" final work/preview-v1.png outputs/宠物�
 
 ### 运行和检查
 
-脚本优先查找本机 Node 环境和 Codex 随附的 playwright、pdf-lib，使用本机 Chromium 或 Chrome。若所需依赖不可用，在工作区内补齐或改用可用的排版工具保持同样的预览确认顺序。不要以预装依赖为由要求用户手动排版。用 pdftoppm 等渲染最终单页做目视检查，确认没有意外的空白、错字、裁切和日期错位。
+使用当前 Agent 实际载入的 SKILL.md 所在目录作为 SKILL_DIR，不要假设用户安装了 Codex。照片、预览和成品存放在当前工作区，勿放进技能目录。首次运行 preview 前检查 Node.js、playwright、pdf-lib 和 Chrome 或 Chromium。已有可用的本地环境或 Codex 随附依赖时可直接排版。
+
+缺少依赖时，使用 Node.js 20 或以上版本，在包含 package-lock.json 的技能目录内安装锁定版本。以下命令由 Agent 执行，避免改动用户项目的依赖。
+
+```sh
+(cd "$SKILL_DIR" && npm ci --ignore-scripts --no-audit --no-fund)
+```
+
+有可用的 Chrome 或 Chromium 时直接使用，自定义浏览器路径通过 `CHROME_PATH` 指定。缺少浏览器时，在上述目录执行 `npx playwright install chromium`。若当前工具无法根据参考照片生成图像，向用户说明这一限制，保留已选文案与画风，不能把依赖安装成功当作已经具备生图能力。
+
+用 pdftoppm 等渲染最终单页做目视检查，确认没有意外的空白、错字、裁切和日期错位。
