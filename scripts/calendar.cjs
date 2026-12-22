@@ -2,6 +2,7 @@
 'use strict';
 const fs = require('node:fs'), path = require('node:path'), os = require('node:os');
 const {createHash}=require('node:crypto');
+const {renderCalendar}=require('./almanac.cjs');
 const [cmd,src,dest,...flags]=process.argv.slice(2);
 const check=(ok,why)=>{if(!ok)throw new Error(why)};
 const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
@@ -9,7 +10,6 @@ const readJson=file=>JSON.parse(fs.readFileSync(file,'utf8'));
 const font='"Xingkai SC",STXingkai,"Kaiti SC",KaiTi,serif';
 const kai='"Kaiti SC",STKaiti,KaiTi,"Songti SC",serif';
 // Boxes are percentages of the full artwork: x, y, width, height.
-// The first two colours also keep the calendar below the art in the same palette.
 const styles={
  '影楼写真':{id:'studio',red:'#af3022',dark:'#10553f',paper:'#fffaf0',
    title:[[2,6,14,61],'vertical',89,'#ffe36a'],
@@ -229,41 +229,18 @@ async function preview(browser){
  fs.writeFileSync(dest+'.json',JSON.stringify({style:c.style,year:c.year,digest:digest(png)},null,2));
  console.log('预览已生成。请用户确认这一版，再拼接日期。');
 }
-function grid(y,style){
- const {red,dark,paper}=getStyle({style});
- const line=(x,y,a,b,color,width=1)=>`<path fill="none" stroke="${color}" stroke-width="${width}" d="M${x} ${y}L${a} ${b}"/>`;
- const word=(x,y,v,sz,c,face,extra='')=>`<text x="${x}" y="${y}" fill="${c}" style='font-family:${face}' font-size="${sz}" font-weight="${face===kai?700:500}" text-anchor="middle" ${extra}>${v}</text>`;
- let s='<rect x="36" y="774" width="768" height="378" fill="'+paper+'"/>';
- s+=line(64,791,341,791,dark,.8)+line(499,791,776,791,dark,.8)+word(420,800,y+' 年',25,red,kai);
- const week='日一二三四五六',months='一 二 三 四 五 六 七 八 九 十 十一 十二'.split(' ');
- let count=0,weekday=new Date(Date.UTC(y,0,1)).getUTCDay();
- for(let m=0;m<12;m++){
-  const x=42+m%6*126,t=808+Math.floor(m/6)*168;
-  const first=new Date(Date.UTC(y,m,1)).getUTCDay(),days=new Date(Date.UTC(y,m+1,0)).getUTCDate();
-  if(m%6)s+=line(x,t,x,t+168,dark,.62);
-  s+=word(x+63,t+23,months[m]+'月',20,red,kai);
-  for(let j=0;j<7;j++)s+=word(x+13.5+j*16.5,t+43,week[j],12,j%6?dark:red,kai);
-  for(let d=1;d<=days;d++){
-   const index=first+d-1,col=index%7,row=Math.floor(index/7);
-   check(row<=5&&col===weekday,'日期或星期不连续。');
-   s+=word(x+13.5+col*16.5,t+63+row*18.7,d,14.2,col%6?'#242b26':red,'Arial,sans-serif','textLength="'+(d>9?12.3:6.15)+'" lengthAdjust="spacingAndGlyphs"');
-   weekday=(weekday+1)%7;count++;
-  }
- }
- check(count===((y%4===0&&y%100!==0)||y%400===0?366:365),'全年天数不正确。');
- for(const y of [808,976,1144])s+=line(42,y,798,y,dark,.9);
- return s;
-}
 async function finish(browser){
  const png=fs.readFileSync(src),meta=readJson(src+'.json');
  check(digest(png)===meta.digest,'预览文件已改变，请检查当前版本并重新确认。');
  const y=flags.includes('--year')?Number(flags[flags.indexOf('--year')+1]):meta.year;
  check(Number.isInteger(y)&&y>=1000&&y<=9999,'请确认四位公历年份。');
  check(/\.pdf$/i.test(dest),'最终文件应使用 .pdf。');
+ const dateStyle=flags.includes('--calendar-style')?flags[flags.indexOf('--calendar-style')+1]:meta.style;
+ const calendar=renderCalendar(y,dateStyle);
  const page=await browser.newPage();
  const html=`<!doctype html><meta charset="utf-8"><title>${y} 宠物全年挂历</title>
  <style>@page{size:A4 portrait;margin:0}*{margin:0;padding:0}svg{display:block;width:210mm;height:296.9mm}</style>
- <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 1188"><image x="36" y="48" width="768" height="726" href="${imageURI(png)}"/>${grid(y,meta.style)}</svg>`;
+ <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 1188"><image x="36" y="48" width="768" height="726" href="${imageURI(png)}"/>${calendar}</svg>`;
  await page.setContent(html,{waitUntil:'load'});
  await page.evaluate(async()=>{await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))});
  const pdf=await page.pdf({preferCSSPageSize:true,format:'A4',printBackground:true,displayHeaderFooter:false});
@@ -273,7 +250,7 @@ async function finish(browser){
  fs.writeFileSync(dest,pdf);console.log('已输出 '+y+' 年单页 A4 挂历 PDF。');
 }
 (async()=>{
- check(['preview','final'].includes(cmd)&&src&&dest,'preview 输入.json 预览.png | final 已确认.png 成品.pdf --confirmed [--year 年份]');
+ check(['preview','final'].includes(cmd)&&src&&dest,'preview 输入.json 预览.png | final 已确认.png 成品.pdf --confirmed [--year 年份] [--calendar-style 画风]');
  check(cmd==='preview'||flags.includes('--confirmed'),'主图尚未确认，停止合成。');
  fs.mkdirSync(path.dirname(dest),{recursive:true});
  const browser=await openBrowser();
