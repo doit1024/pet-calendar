@@ -68,7 +68,7 @@ function marker(style,x,y,step,dy,isWeekend){
    break;
   case '水墨':{
    const u=w/2-.44,v=h/2-.43;
-   width=w*.65;maxSize=13.35;
+   width=w*.645;maxSize=12.95;
    const rim=`M${u} 0 C${u} ${v*.88} ${u*.5} ${v} 0 ${v} S${-u} ${v*.76} ${-u} 0 S${-u*.55} ${-v} 0 ${-v} S${u} ${-v*.82} ${u} 0Z`;
    shape=path(rim,'#ffdbad','#ab341a',.85);
    color=isWeekend?'#8a2013':'#281e15';
@@ -88,7 +88,8 @@ function renderCalendar(year,style,highlights=[]){
  const add=code=>{svg+=code};
  function dates({m,days,start,weeks},cfg){
   const {x,step,weekY,first,last,ink,weekend,font,size,weight=500,weekday=kai,
-    titleInk=ink,titleEnd=weekend,headSize=12.5,width=step*.79,headWeight=700}=cfg;
+    titleInk=ink,titleEnd=weekend,headSize=12.5,width=step*.79,headWeight=700,
+    baseline=.34,highlightWeight=Math.max(600,weight)}=cfg;
   if(step<14||width>step-1||(last-first)/(weeks-1)<size*.86)
    throw Error('日期间隔太窄，请调整该款月历。');
   add(`<g data-month="${m+1}">`);
@@ -106,7 +107,7 @@ function renderCalendar(year,style,highlights=[]){
    const daySize=mark?Math.min(size,mark.maxSize):size;
    const span=mark?Math.min(width,mark.width):width;
    const attrs=`${mark?'data-highlight="true" ':''}data-day="${day}" data-row="${row}" data-col="${j}" textLength="${day>9?span:span/2}" lengthAdjust="spacingAndGlyphs"`;
-   add(label(px,py+daySize*.34,day,daySize,mark?mark.color:(j%6?ink:weekend),font,mark?Math.max(600,weight):weight,attrs));
+   add(label(px,py+daySize*baseline,day,daySize,mark?mark.color:(j%6?ink:weekend),font,mark?highlightWeight:weight,attrs));
    total++;expected=(expected+1)%7;
   }
   add('</g>');
@@ -280,13 +281,14 @@ function child({year,data,add,dates}){
 
 // A quiet page of calligraphy, read left to right by month with a scroll at the right edge.
 function ink({year,data,add,dates}){
+ const pen='PetInkBrush,'+brush;
  const paper='#fbf2df',black='#322e27',vermilion='#a6371d',thin='#c8b497';
  add(rect(0,0,768,378,paper));
  add(line(700,12,700,366,thin,.95)+line(703,12,703,366,thin,.45));
  Array.from(String(year)).forEach((digit,i)=>{
-  add(label(735,68+i*40,digit,41,'#322a24',brush,500));
+  add(label(735,68+i*40,digit,41,'#322a24',pen,400));
  });
- add(label(735,231,'年',30,'#322a24',brush,500));
+ add(label(735,231,'年',30,'#322a24',pen,400));
  // A small cinnabar seal below the date.
  add(rect(723,246,24,24,'none',3,vermilion,1.5)+rect(725.5,248.5,19,19,'none',2,vermilion,.8));
  for(const [x,y] of [[730,257],[733.6,253.6],[737,253.6],[740.5,257]])add(ellipse(x,y,1.35,1.9,vermilion));
@@ -300,12 +302,13 @@ function ink({year,data,add,dates}){
   const left=4+o.m%4*173,y=Math.floor(o.m/4)*126;
   const num=months[o.m];
   const chars=Array.from(num+'月');
-  chars.forEach((c,i)=>add(label(left+16,y+70+(i-(chars.length-1)/2)*23,c,24,'#312b21',brush,500)));
+  chars.forEach((c,i)=>add(label(left+16,y+70+(i-(chars.length-1)/2)*23,c,24,'#312b21',pen,400)));
   add(disc(left+16,y+78+chars.length*11.5,2.25,vermilion));
   const x=left+101;
   add(line(x-64,y+25,x+64,y+25,thin,.6));
   dates(o,{x,step:18.5,weekY:y+15,first:y+37,last:y+112,ink:black,weekend:vermilion,
-   font:roman,weekday:kai,weight:500,headSize:12.7,size:15.2,width:14.7});
+   font:pen,weekday:pen,weight:400,headWeight:400,headSize:13.2,size:14.8,width:13.85,
+   baseline:.42,highlightWeight:400});
  }
 }
 const designs={'影楼写真':studio,'明星挂历':star,'老式糖纸':candy,'中式剪纸':cut,'东北大花布':cloth,'儿童画报':child,'水墨':ink};

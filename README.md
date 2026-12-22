@@ -2,7 +2,7 @@
 
 用一张宠物照片，制作一张可以在家打印的 A4 竖版全年挂历。支持多只宠物同框，也可以自己写标题和配文。
 
-从题字到日期，七款挂历各有自己的排法。糖纸款把月份放进扭结糖果，剪纸款用四枚菱形串起年份，水墨款将年份题在右侧。点击下方成品图可放大查看，也可以[对照七款日期区](assets/date-details.jpg)。
+从题字到日期，七款挂历各有自己的排法。糖纸款把月份放进扭结糖果，剪纸款用四枚菱形串起年份，水墨款用毛笔字竖题，配文、月份、星期与日期也沿用同一笔法。点击下方成品图可放大查看，也可以[对照七款日期区](assets/date-details.jpg)。
 
 | 01 影楼写真 | 02 明星挂历 | 03 老式糖纸 | 04 中式剪纸 |
 | :---: | :---: | :---: | :---: |
@@ -36,6 +36,6 @@
 
 ## 运行环境
 
-主图生成需要支持参考图的图像工具。排版脚本使用 Node.js、Playwright、Chromium 或 Chrome 和 pdf-lib，优先查找本地环境与 Codex 随附依赖。中文字体会影响题字效果。
+主图生成需要支持参考图的图像工具。排版脚本使用 Node.js、Playwright、Chromium 或 Chrome 和 pdf-lib，优先查找本地环境与 Codex 随附依赖。水墨款已内置 [Ma Shan Zheng](https://github.com/google/fonts/tree/main/ofl/mashanzheng) 毛笔字体，随附 [SIL Open Font License](assets/fonts/OFL.txt)，无须另行安装。
 
 [查看完整流程](SKILL.md) · [画风提示词和排版说明](references/production.md) · [主图排版](scripts/calendar.cjs) · [七款日历排版](scripts/almanac.cjs)

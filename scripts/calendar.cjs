@@ -49,6 +49,20 @@ async function openBrowser(){
  const executablePath=[process.env.CHROME_PATH,chromium.executablePath(),'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome','/usr/bin/google-chrome','/usr/bin/chromium'].find(v=>v&&fs.existsSync(v));
  return chromium.launch({headless:true,...(executablePath?{executablePath}:{channel:'chrome'})});
 }
+// Load the same brush face for the ink portrait and the date layout, even
+// when only one of them uses the ink style. No system installation required.
+async function loadInkFont(page,style){
+ if(style!=='水墨')return;
+ const file=path.join(__dirname,'../assets/fonts/MaShanZheng-Regular.ttf');
+ check(fs.existsSync(file),'水墨款缺少随附的 MaShanZheng-Regular.ttf，请恢复 assets/fonts 中的字体文件。');
+ const base64=fs.readFileSync(file).toString('base64');
+ await page.evaluate(async data=>{
+  const face=new FontFace('PetInkBrush','url(data:font/ttf;base64,'+data+') format("truetype")');
+  await face.load();
+  document.fonts.add(face);
+  await document.fonts.ready;
+ },base64);
+}
 function getStyle(c){
  check(Object.hasOwn(styles,c.style),'请选择支持的画风名称。');
  return styles[c.style];
@@ -172,8 +186,9 @@ function previewHTML(c,art){
  .child .stack .phrase+.phrase span:first-child{color:${c.ink||'#128665'};transform:rotate(6deg)}
  .child .stack .phrase+.phrase span:nth-child(2){color:${c.ink||'#e94335'};transform:rotate(-2deg)}
  .child .description .type{font-family:"Yuanti SC","PingFang SC",sans-serif;font-weight:800;letter-spacing:.025em;-webkit-text-stroke:.15em #fff8d7;filter:drop-shadow(1px 1.5px #4679a6)}
- .ink .title .type{letter-spacing:.04em;font-weight:500}
- .ink .description .type{letter-spacing:.115em;font-weight:500}
+ .ink .type{font-family:PetInkBrush,${font};font-weight:400;font-synthesis:none}
+ .ink .title .type{letter-spacing:.035em;line-height:1.02}
+ .ink .description .type{font-family:PetInkBrush,${kai};letter-spacing:.09em;font-weight:400}
  .ink .description .v .phrase:last-child:after{content:"";display:inline-block;vertical-align:middle;width:.9em;height:.9em;margin-top:.48em;border:.07em solid #b23b23;outline:.018em solid #b23b23;outline-offset:.04em;border-radius:15%;transform:rotate(-5deg);background:radial-gradient(ellipse 29% 24% at 50% 64%,#b23b23 95%,transparent),radial-gradient(ellipse 9% 14% at 21% 39%,#b23b23 95%,transparent),radial-gradient(ellipse 9% 14% at 40% 25%,#b23b23 95%,transparent),radial-gradient(ellipse 9% 14% at 60% 25%,#b23b23 95%,transparent),radial-gradient(ellipse 9% 14% at 79% 39%,#b23b23 95%,transparent)}
  </style><main class="${t.id}"><img src="${imageURI(art)}">${text('title')}${text('description')}</main></html>`;
 }
@@ -226,6 +241,7 @@ async function preview(browser){
  const art=fs.readFileSync(path.resolve(path.dirname(src),c.image));
  const page=await browser.newPage({viewport:{width:768,height:726},deviceScaleFactor:3});
  await page.setContent(previewHTML(c,art));
+ await loadInkFont(page,c.style);
  await page.evaluate(fitOverlay,c.avoid||[]);
  const png=await page.screenshot({type:'png'});
  fs.writeFileSync(dest,png);
@@ -247,6 +263,7 @@ async function finish(browser){
  <style>@page{size:A4 portrait;margin:0}*{margin:0;padding:0}svg{display:block;width:210mm;height:296.9mm}</style>
  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 1188"><image x="36" y="48" width="768" height="726" href="${imageURI(png)}"/>${calendar}</svg>`;
  await page.setContent(html,{waitUntil:'load'});
+ await loadInkFont(page,dateStyle);
  await page.evaluate(async()=>{await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))});
  const pdf=await page.pdf({preferCSSPageSize:true,format:'A4',printBackground:true,displayHeaderFooter:false});
  const {PDFDocument}=dependency('pdf-lib'),doc=await PDFDocument.load(pdf);
