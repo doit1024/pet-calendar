@@ -1,4 +1,4 @@
 interface:
   display_name: "宠物复古挂历"
-  short_description: "上传宠物照片，选文案和七款画风之一，确认主图后制作全年挂历 PDF"
+  short_description: "用宠物照片制作七种风格的全年挂历 PDF，可高亮生日和纪念日"
   default_prompt: "请用 $pet-calendar 帮我把宠物照片做成一张复古全年挂历，先推荐文案，等我定画风和确认预览。"

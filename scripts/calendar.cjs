@@ -3,6 +3,7 @@
 const fs = require('node:fs'), path = require('node:path'), os = require('node:os');
 const {createHash}=require('node:crypto');
 const {renderCalendar}=require('./almanac.cjs');
+const {parseHighlights,highlightInput}=require('./highlights.cjs');
 const [cmd,src,dest,...flags]=process.argv.slice(2);
 const check=(ok,why)=>{if(!ok)throw new Error(why)};
 const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
@@ -219,6 +220,8 @@ async function fitOverlay(avoid){
 async function preview(browser){
  check(/\.png$/i.test(dest),'预览文件应使用 .png。');
  const c=readJson(src);
+ const highlights=highlightInput(flags,c.highlights);
+ if(highlights!==undefined&&c.year!==undefined)parseHighlights(c.year,highlights);
  check(typeof c.title==='string'&&c.title.trim()&&typeof c.description==='string'&&c.description.trim(),'请先确定标题和描述。');
  const art=fs.readFileSync(path.resolve(path.dirname(src),c.image));
  const page=await browser.newPage({viewport:{width:768,height:726},deviceScaleFactor:3});
@@ -226,7 +229,7 @@ async function preview(browser){
  await page.evaluate(fitOverlay,c.avoid||[]);
  const png=await page.screenshot({type:'png'});
  fs.writeFileSync(dest,png);
- fs.writeFileSync(dest+'.json',JSON.stringify({style:c.style,year:c.year,digest:digest(png)},null,2));
+ fs.writeFileSync(dest+'.json',JSON.stringify({style:c.style,year:c.year,highlights,digest:digest(png)},null,2));
  console.log('预览已生成。请用户确认这一版，再拼接日期。');
 }
 async function finish(browser){
@@ -236,7 +239,9 @@ async function finish(browser){
  check(Number.isInteger(y)&&y>=1000&&y<=9999,'请确认四位公历年份。');
  check(/\.pdf$/i.test(dest),'最终文件应使用 .pdf。');
  const dateStyle=flags.includes('--calendar-style')?flags[flags.indexOf('--calendar-style')+1]:meta.style;
- const calendar=renderCalendar(y,dateStyle);
+ const highlights=highlightInput(flags,meta.highlights);
+ const calendar=renderCalendar(y,dateStyle,highlights);
+ const count=(calendar.match(/data-highlight="true"/g)||[]).length;
  const page=await browser.newPage();
  const html=`<!doctype html><meta charset="utf-8"><title>${y} 宠物全年挂历</title>
  <style>@page{size:A4 portrait;margin:0}*{margin:0;padding:0}svg{display:block;width:210mm;height:296.9mm}</style>
@@ -247,10 +252,10 @@ async function finish(browser){
  const {PDFDocument}=dependency('pdf-lib'),doc=await PDFDocument.load(pdf);
  const size=doc.getPage(0).getSize();
  check(doc.getPageCount()===1&&Math.abs(size.width-595.28)<1&&Math.abs(size.height-841.89)<1,'PDF 不是单页 A4。');
- fs.writeFileSync(dest,pdf);console.log('已输出 '+y+' 年单页 A4 挂历 PDF。');
+ fs.writeFileSync(dest,pdf);console.log('已输出 '+y+' 年单页 A4 挂历 PDF。'+(count?'已高亮 '+count+' 个日期。':''));
 }
 (async()=>{
- check(['preview','final'].includes(cmd)&&src&&dest,'preview 输入.json 预览.png | final 已确认.png 成品.pdf --confirmed [--year 年份] [--calendar-style 画风]');
+ check(['preview','final'].includes(cmd)&&src&&dest,'preview 输入.json 预览.png | final 已确认.png 成品.pdf --confirmed [--year 年份] [--calendar-style 画风] [--highlight 日期列表 | --clear-highlights]');
  check(cmd==='preview'||flags.includes('--confirmed'),'主图尚未确认，停止合成。');
  fs.mkdirSync(path.dirname(dest),{recursive:true});
  const browser=await openBrowser();

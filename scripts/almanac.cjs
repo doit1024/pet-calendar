@@ -1,4 +1,5 @@
 'use strict';
+const {parseHighlights}=require('./highlights.cjs');
 
 // Print coordinates are 0.25 mm units on the A4 page. Keep the original
 // 768 x 726 approved portrait untouched; the calendar has 768 x 378 units.
@@ -36,9 +37,52 @@ function gregorian(year){
  });
 }
 
+function marker(style,x,y,step,dy,isWeekend){
+ // Leave a visible gap between adjacent days, even in a six-week month.
+ const w=step-1.15,h=Math.min(dy-1.15,17.8);
+ let width=w*.76,maxSize=Infinity,shape,color='#fffef3';
+ switch(style){
+  case '影楼写真':
+   shape=ellipse(0,0,w/2,h/2,isWeekend?'#ab291d':'#0b5946');
+   break;
+  case '明星挂历':
+   shape=rect(-w/2,-h/2,w,h,isWeekend?'#ffafd7':'#ffe68b',3.2);
+   color='#201346';
+   break;
+  case '老式糖纸':
+   shape=rect(-w/2,-h/2,w,h,isWeekend?'#bf2d1c':'#00707a',5);
+   break;
+  case '中式剪纸':{
+   const u=w/2,v=h/2,k=2.7;
+   shape=path(`M${-u+k} ${-v}H${u-k}L${u} ${-v+k}V${v-k}L${u-k} ${v}H${-u+k}L${-u} ${v-k}V${-v+k}Z`,isWeekend?'#ba0c15':'#821721');
+   break;
+  }
+  case '东北大花布':
+   shape=rect(-w/2+.2,-h/2+.05,w-.4,h-.1,isWeekend?'#a20e1e':'#005737',2.4,'#e3a414',.48);
+   width=w*.71;maxSize=12.85;
+   color='#ffed99';
+   break;
+  case '儿童画报':
+   shape=ellipse(0,0,w/2,h/2,'#ffcd39');
+   color=isWeekend?'#89200d':'#0a3864';
+   break;
+  case '水墨':{
+   const u=w/2-.44,v=h/2-.43;
+   width=w*.65;maxSize=13.35;
+   const rim=`M${u} 0 C${u} ${v*.88} ${u*.5} ${v} 0 ${v} S${-u} ${v*.76} ${-u} 0 S${-u*.55} ${-v} 0 ${-v} S${u} ${-v*.82} ${u} 0Z`;
+   shape=path(rim,'#ffdbad','#ab341a',.85);
+   color=isWeekend?'#8a2013':'#281e15';
+   break;
+  }
+  default:throw Error('没有可用的日期高亮样式。');
+ }
+ return {svg:put(x,y,shape),color,width,maxSize};
+}
+
 // Each style places its own month titles, weekdays, date centres and ornaments.
 // Only weekday arithmetic, text measurement conventions and validation are shared.
-function renderCalendar(year,style){
+function renderCalendar(year,style,highlights=[]){
+ const selected=parseHighlights(year,highlights);
  const data=gregorian(year);
  let svg='',total=0,expected=data[0].start;
  const add=code=>{svg+=code};
@@ -57,8 +101,12 @@ function renderCalendar(year,style){
    const px=x+(j-3)*step,py=first+(row+(nrows-weeks)/2)*dy;
    if(j!==expected||row>5||px<width/2||px>768-width/2||py<size/2||py>378-size/2)
     throw Error(`日期或位置不正确，${m+1} 月 ${day} 日。`);
-   const attrs=`data-day="${day}" data-row="${row}" data-col="${j}" textLength="${day>9?width:width/2}" lengthAdjust="spacingAndGlyphs"`;
-   add(label(px,py+size*.34,day,size,j%6?ink:weekend,font,weight,attrs));
+   const mark=selected.has((m+1)*100+day)?marker(style,px,py,step,dy,j%6===0):null;
+   if(mark)add(mark.svg);
+   const daySize=mark?Math.min(size,mark.maxSize):size;
+   const span=mark?Math.min(width,mark.width):width;
+   const attrs=`${mark?'data-highlight="true" ':''}data-day="${day}" data-row="${row}" data-col="${j}" textLength="${day>9?span:span/2}" lengthAdjust="spacingAndGlyphs"`;
+   add(label(px,py+daySize*.34,day,daySize,mark?mark.color:(j%6?ink:weekend),font,mark?Math.max(600,weight):weight,attrs));
    total++;expected=(expected+1)%7;
   }
   add('</g>');
